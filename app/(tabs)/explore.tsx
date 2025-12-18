@@ -1,112 +1,135 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
+import React, { useMemo, useState } from 'react';
+import {
+    FlatList,
+    Pressable,
+    StyleSheet,
+    TextInput,
+    View,
+} from 'react-native';
 
-import { Collapsible } from '@/components/ui/collapsible';
-import { ExternalLink } from '@/components/external-link';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { Fonts } from '@/constants/theme';
+import { Chip } from '@/components/Chip';
+import { MasonryCard } from '@/components/MasonryCard';
+import { useMomentStore } from '@/stores/momentStore';
+import { useThemeStore } from '@/stores/themeStore';
+import { getTheme } from '@/theme/theme';
 
-export default function TabTwoScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#D0D0D0', dark: '#353636' }}
-      headerImage={
-        <IconSymbol
-          size={310}
-          color="#808080"
-          name="chevron.left.forwardslash.chevron.right"
-          style={styles.headerImage}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText
-          type="title"
-          style={{
-            fontFamily: Fonts.rounded,
-          }}>
-          Explore
-        </ThemedText>
-      </ThemedView>
-      <ThemedText>This app includes example code to help you get started.</ThemedText>
-      <Collapsible title="File-based routing">
-        <ThemedText>
-          This app has two screens:{' '}
-          <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> and{' '}
-          <ThemedText type="defaultSemiBold">app/(tabs)/explore.tsx</ThemedText>
-        </ThemedText>
-        <ThemedText>
-          The layout file in <ThemedText type="defaultSemiBold">app/(tabs)/_layout.tsx</ThemedText>{' '}
-          sets up the tab navigator.
-        </ThemedText>
-        <ExternalLink href="https://docs.expo.dev/router/introduction">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Android, iOS, and web support">
-        <ThemedText>
-          You can open this project on Android, iOS, and the web. To open the web version, press{' '}
-          <ThemedText type="defaultSemiBold">w</ThemedText> in the terminal running this project.
-        </ThemedText>
-      </Collapsible>
-      <Collapsible title="Images">
-        <ThemedText>
-          For static images, you can use the <ThemedText type="defaultSemiBold">@2x</ThemedText> and{' '}
-          <ThemedText type="defaultSemiBold">@3x</ThemedText> suffixes to provide files for
-          different screen densities
-        </ThemedText>
-        <Image
-          source={require('@/assets/images/react-logo.png')}
-          style={{ width: 100, height: 100, alignSelf: 'center' }}
-        />
-        <ExternalLink href="https://reactnative.dev/docs/images">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Light and dark mode components">
-        <ThemedText>
-          This template has light and dark mode support. The{' '}
-          <ThemedText type="defaultSemiBold">useColorScheme()</ThemedText> hook lets you inspect
-          what the user&apos;s current color scheme is, and so you can adjust UI colors accordingly.
-        </ThemedText>
-        <ExternalLink href="https://docs.expo.dev/develop/user-interface/color-themes/">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Animations">
-        <ThemedText>
-          This template includes an example of an animated component. The{' '}
-          <ThemedText type="defaultSemiBold">components/HelloWave.tsx</ThemedText> component uses
-          the powerful{' '}
-          <ThemedText type="defaultSemiBold" style={{ fontFamily: Fonts.mono }}>
-            react-native-reanimated
-          </ThemedText>{' '}
-          library to create a waving hand animation.
-        </ThemedText>
-        {Platform.select({
-          ios: (
-            <ThemedText>
-              The <ThemedText type="defaultSemiBold">components/ParallaxScrollView.tsx</ThemedText>{' '}
-              component provides a parallax effect for the header image.
-            </ThemedText>
-          ),
-        })}
-      </Collapsible>
-    </ParallaxScrollView>
-  );
+const CHIPS = ['Trending', 'Travel', 'Food', 'Friends'];
+
+export default function Explore() {
+    const router = useRouter();
+    const { mode } = useThemeStore();
+    const theme = getTheme(mode);
+
+    const { moments } = useMomentStore();
+
+    const [q, setQ] = useState('');
+    const [chip, setChip] = useState('Trending');
+
+    const data = useMemo(() => {
+        const term = q.trim().toLowerCase();
+        let list = moments;
+
+        // (proto) chip apenas visual. Se quiser filtrar por tags, basta adicionar `tags` no Firestore.
+        if (term) list = list.filter((m) => m.title.toLowerCase().includes(term));
+        return list;
+    }, [moments, q, chip]);
+
+    return (
+        <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
+            {/* Search */}
+            <View
+                style={[
+                    styles.search,
+                    {
+                        backgroundColor: theme.colors.surface2,
+                        borderColor: theme.colors.border,
+                    },
+                ]}
+            >
+                <Ionicons
+                    name="search-outline"
+                    size={18}
+                    color={theme.colors.text2}
+                />
+                <TextInput
+                    value={q}
+                    onChangeText={setQ}
+                    placeholder="Search moments, tags, or places..."
+                    placeholderTextColor={theme.colors.text2}
+                    style={[styles.searchInput, { color: theme.colors.text }]}
+                />
+                <Pressable>
+                    <Ionicons
+                        name="options-outline"
+                        size={18}
+                        color={theme.colors.text2}
+                    />
+                </Pressable>
+            </View>
+
+            {/* Chips */}
+            <FlatList
+                data={CHIPS}
+                keyExtractor={(it) => it}
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{
+                    paddingHorizontal: 14,
+                    paddingBottom: 10,
+                    gap: 10,
+                }}
+                renderItem={({ item }) => (
+                    <Chip
+                        label={item}
+                        active={chip === item}
+                        onPress={() => setChip(item)}
+                    />
+                )}
+            />
+
+            {/* Masonry (2 col visual igual) */}
+            <FlatList
+                data={data}
+                keyExtractor={(it) => it.id}
+                numColumns={2}
+                columnWrapperStyle={{ gap: 12 }}
+                contentContainerStyle={{
+                    paddingHorizontal: 14,
+                    paddingBottom: 110,
+                    gap: 12,
+                }}
+                renderItem={({ item, index }) => {
+                    const tall = index % 3 === 0;
+                    const h = tall ? 210 : 140;
+                    return (
+                        <View style={{ flex: 1 }}>
+                            <MasonryCard
+                                title={item.title}
+                                coverUrl={item.coverUrl}
+                                height={h}
+                                onPress={() => router.push(`/moment/${item.id}`)}
+                            />
+                        </View>
+                    );
+                }}
+            />
+        </View>
+    );
 }
 
 const styles = StyleSheet.create({
-  headerImage: {
-    color: '#808080',
-    bottom: -90,
-    left: -35,
-    position: 'absolute',
-  },
-  titleContainer: {
-    flexDirection: 'row',
-    gap: 8,
-  },
+    container: { flex: 1 },
+    search: {
+        margin: 14,
+        height: 44,
+        borderRadius: 16,
+        borderWidth: 1,
+        paddingHorizontal: 12,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 10,
+    },
+    searchInput: { flex: 1, fontSize: 12, fontWeight: '800' },
 });
